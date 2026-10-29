@@ -33,9 +33,13 @@ async function startServer() {
     try {
         await connectDB();
 
-        app.listen(PORT, () => {
-            console.log(`Server running on http://localhost:${PORT}`);
-        });
+const server = app.listen(PORT, "127.0.0.1", () => {
+    console.log(`Server listening at http://127.0.0.1:${PORT}`);
+});
+
+server.on("error", (error) => {
+    console.error("Server failed to start:", error);
+});
     } catch (error) {
         console.error("Server startup failed because the database connection failed.");
         process.exit(1);

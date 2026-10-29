@@ -1,0 +1,129 @@
+
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="brand-icon">W</div>
+
+    <h1>Wimera</h1>
+    <p class="subtitle">QA Inspection Template Builder</p>
+
+    <h2>{{ isRegisterMode ? 'Create Account' : 'Welcome Back' }}</h2>
+
+    <p class="description">
+      {{
+        isRegisterMode
+          ? 'Create an account to get started.'
+          : 'Sign in to continue to your workspace.'
+      }}
+    </p>
+
+    <form (ngSubmit)="submit()">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          name="username"
+          [(ngModel)]="username"
+          placeholder="Enter your username"
+          minlength="3"
+          maxlength="50"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Enter your password"
+          [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'"
+          [attr.minlength]="isRegisterMode ? 8 : null"
+          required
+        />
+        <small *ngIf="isRegisterMode">
+          Password must contain at least 8 characters.
+        </small>
+      </div>
+
+      <div class="form-group" *ngIf="isRegisterMode">
+        <label for="role">Register as</label>
+        <select
+          id="role"
+          name="role"
+          [(ngModel)]="selectedRole"
+          required
+        >
+          <option value="admin">Admin</option>
+<option value="inspector">Inspector</option>
+<option value="client">Client</option>
+        </select>
+      </div>
+
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="loading()"
+      >
+        {{
+          loading()
+            ? 'Please wait...'
+            : isRegisterMode
+              ? 'Create Account'
+              : 'Sign In'
+        }}
+      </button>
+    </form>
+
+    <div
+      *ngIf="loginMessage()"
+      class="message"
+      [class.success]="loginSuccess()"
+      [class.error]="!loginSuccess()"
+      role="status"
+    >
+      {{ loginMessage() }}
+    </div>
+
+    <div *ngIf="loginSuccess() && !isRegisterMode" class="signed-in">
+      <p>Authentication complete.</p>
+      <p>
+        Role:
+        <strong>{{ getStoredRole() }}</strong>
+      </p>
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="logout()"
+      >
+        Sign Out
+      </button>
+    </div>
+
+    <div class="auth-switch">
+      <span>
+        {{
+          isRegisterMode
+            ? 'Already have an account?'
+            : "Don't have an account?"
+        }}
+      </span>
+
+      <button
+        type="button"
+        class="text-button"
+        (click)="toggleMode()"
+        [disabled]="loading()"
+      >
+        {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
+      </button>
+    </div>
+
+    <p class="security-note">
+      Secure access for Admin, Inspector and Client.
+    </p>
+  </div>
+</div>
