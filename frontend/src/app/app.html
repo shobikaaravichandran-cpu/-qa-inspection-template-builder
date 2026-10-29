@@ -1,129 +1,539 @@
 
-<div class="auth-container">
-  <div class="auth-card">
-    <div class="brand-icon">W</div>
-
-    <h1>Wimera</h1>
-    <p class="subtitle">QA Inspection Template Builder</p>
-
-    <h2>{{ isRegisterMode ? 'Create Account' : 'Welcome Back' }}</h2>
-
-    <p class="description">
-      {{
-        isRegisterMode
-          ? 'Create an account to get started.'
-          : 'Sign in to continue to your workspace.'
-      }}
-    </p>
-
-    <form (ngSubmit)="submit()">
-      <div class="form-group">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          name="username"
-          [(ngModel)]="username"
-          placeholder="Enter your username"
-          minlength="3"
-          maxlength="50"
-          autocomplete="username"
-          required
-        />
+<main>
+  <section class="auth-container" *ngIf="!isDashboard()">
+    <div class="auth-content">
+      <div class="brand">
+        <div class="brand-mark">W</div>
+        <h1>Wimera</h1>
+        <p>QA Inspection Template Builder</p>
       </div>
 
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          name="password"
-          [(ngModel)]="password"
-          placeholder="Enter your password"
-          [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'"
-          [attr.minlength]="isRegisterMode ? 8 : null"
-          required
-        />
-        <small *ngIf="isRegisterMode">
-          Password must contain at least 8 characters.
-        </small>
-      </div>
-
-      <div class="form-group" *ngIf="isRegisterMode">
-        <label for="role">Register as</label>
-        <select
-          id="role"
-          name="role"
-          [(ngModel)]="selectedRole"
-          required
-        >
-          <option value="admin">Admin</option>
-<option value="inspector">Inspector</option>
-<option value="client">Client</option>
-        </select>
-      </div>
-
-      <button
-        type="submit"
-        class="primary-button"
-        [disabled]="loading()"
-      >
-        {{
-          loading()
-            ? 'Please wait...'
-            : isRegisterMode
-              ? 'Create Account'
-              : 'Sign In'
-        }}
-      </button>
-    </form>
-
-    <div
-      *ngIf="loginMessage()"
-      class="message"
-      [class.success]="loginSuccess()"
-      [class.error]="!loginSuccess()"
-      role="status"
-    >
-      {{ loginMessage() }}
-    </div>
-
-    <div *ngIf="loginSuccess() && !isRegisterMode" class="signed-in">
-      <p>Authentication complete.</p>
+      <h2>{{ isRegisterMode ? 'Create Account' : 'Welcome Back' }}</h2>
       <p>
-        Role:
-        <strong>{{ getStoredRole() }}</strong>
-      </p>
-      <button
-        type="button"
-        class="secondary-button"
-        (click)="logout()"
-      >
-        Sign Out
-      </button>
-    </div>
-
-    <div class="auth-switch">
-      <span>
         {{
           isRegisterMode
-            ? 'Already have an account?'
-            : "Don't have an account?"
+            ? 'Register to request access to your workspace.'
+            : 'Sign in to continue to your workspace.'
         }}
-      </span>
+      </p>
 
-      <button
-        type="button"
-        class="text-button"
-        (click)="toggleMode()"
-        [disabled]="loading()"
-      >
-        {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
-      </button>
+      <form (ngSubmit)="submit()">
+        <div class="form-field">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            [(ngModel)]="username"
+            autocomplete="username"
+            placeholder="Enter your username"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            [(ngModel)]="password"
+            [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'"
+            placeholder="Enter your password"
+            required
+          />
+        </div>
+
+        <div class="form-field" *ngIf="isRegisterMode">
+          <label for="role">Account type</label>
+          <select id="role" name="role" [(ngModel)]="selectedRole">
+            <option value="inspector">Inspector</option>
+            <option value="client">Client</option>
+          </select>
+        </div>
+
+        <button
+          class="primary-button auth-submit"
+          type="submit"
+          [disabled]="loading()"
+        >
+          {{
+            loading()
+              ? 'Please wait...'
+              : isRegisterMode
+                ? 'Create Account'
+                : 'Sign In'
+          }}
+        </button>
+
+        <p
+          *ngIf="loginMessage()"
+          class="status-message"
+          [class.success]="loginSuccess()"
+          [class.error]="!loginSuccess()"
+          role="status"
+        >
+          {{ loginMessage() }}
+        </p>
+      </form>
+
+      <p class="auth-switch">
+        {{ isRegisterMode ? 'Already have an account?' : "Don't have an account?" }}
+        <button type="button" class="text-button" (click)="toggleMode()">
+          {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
+        </button>
+      </p>
+
+      <p class="auth-footer">
+        Secure access for Admin, Inspector and Client.
+      </p>
     </div>
+  </section>
 
-    <p class="security-note">
-      Secure access for Admin, Inspector and Client.
-    </p>
-  </div>
-</div>
+  <section class="dashboard" *ngIf="isDashboard()">
+    <header class="dashboard-header">
+      <div>
+        <h1>Wimera</h1>
+        <p>QA Inspection Template Builder</p>
+      </div>
+
+      <div class="header-user">
+        <span>{{ getStoredUsername() }} · {{ getStoredRole() | titlecase }}</span>
+        <button type="button" (click)="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="dashboard-content">
+      <h2>Inspection Templates</h2>
+      <p>Create, manage and review your quality inspection templates.</p>
+
+      <div class="dashboard-toolbar">
+        <button
+          *ngIf="getStoredRole() === 'admin'"
+          class="primary-button"
+          type="button"
+          (click)="cancelEdit(); showCreateForm.set(!showCreateForm())"
+        >
+          {{ showCreateForm() ? 'Close Form' : '+ Create Template' }}
+        </button>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="loadTemplates()"
+          [disabled]="templatesLoading()"
+        >
+          {{ templatesLoading() ? 'Refreshing...' : 'Refresh' }}
+        </button>
+      </div>
+
+      <div
+        *ngIf="templateMessage()"
+        class="status-message"
+        [class.success]="templateSuccess()"
+        [class.error]="!templateSuccess()"
+        role="status"
+      >
+        {{ templateMessage() }}
+      </div>
+
+      <div
+        *ngIf="inspectionMessage()"
+        class="status-message"
+        [class.success]="inspectionSuccess()"
+        [class.error]="!inspectionSuccess()"
+        role="status"
+      >
+        {{ inspectionMessage() }}
+      </div>
+
+      <!-- Inspector submission form -->
+      <section
+        class="template-form"
+        *ngIf="selectedInspectionTemplate() as inspectionTemplate"
+      >
+        <h3>Perform Inspection</h3>
+        <h4>{{ inspectionTemplate.name }}</h4>
+        <p>
+          Template code: {{ inspectionTemplate.templateCode }}
+          · Version {{ inspectionTemplate.version }}
+        </p>
+
+        <form (ngSubmit)="submitInspection()">
+          <div
+            class="parameter-section"
+            *ngFor="let parameter of inspectionTemplate.parameters"
+          >
+            <h4>{{ parameter.name }}</h4>
+
+            <p *ngIf="parameter.description">
+              {{ parameter.description }}
+            </p>
+
+            <p>
+              Nominal: {{ parameter.nominalValue }} {{ parameter.unit }}
+            </p>
+
+            <p>
+              Allowed range:
+              {{ parameter.nominalValue - parameter.lowerTolerance }}
+              to
+              {{ parameter.nominalValue + parameter.upperTolerance }}
+              {{ parameter.unit }}
+            </p>
+
+            <div class="form-field">
+              <label [for]="'actual-' + parameter._id">
+                Actual measured value {{ parameter.unit ? '(' + parameter.unit + ')' : '' }}
+                <span *ngIf="parameter.required">*</span>
+              </label>
+
+              <input
+                [id]="'actual-' + parameter._id"
+                [name]="'actual-' + parameter._id"
+                type="number"
+                step="any"
+                [(ngModel)]="inspectionValues[parameter._id!]"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label [for]="'remarks-' + parameter._id">
+                Remarks
+              </label>
+
+              <input
+                [id]="'remarks-' + parameter._id"
+                [name]="'remarks-' + parameter._id"
+                [(ngModel)]="inspectionRemarks[parameter._id!]"
+                placeholder="Optional remarks"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="inspectionNotes">Inspection notes</label>
+            <textarea
+              id="inspectionNotes"
+              name="inspectionNotes"
+              [(ngModel)]="inspectionNotes"
+              rows="3"
+              placeholder="Add overall inspection notes"
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="inspectionSubmitting()"
+            >
+              {{
+                inspectionSubmitting()
+                  ? 'Submitting...'
+                  : 'Submit Inspection'
+              }}
+            </button>
+
+            <button
+              class="secondary-button"
+              type="button"
+              (click)="cancelInspection()"
+              [disabled]="inspectionSubmitting()"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Admin template form -->
+      <form
+        *ngIf="showCreateForm() && getStoredRole() === 'admin'"
+        class="template-form"
+        (ngSubmit)="createTemplate()"
+      >
+        <h3>
+          {{ editingTemplateId() ? 'Edit Draft Template' : 'Create Draft Template' }}
+        </h3>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="templateName">Template name *</label>
+            <input
+              id="templateName"
+              name="templateName"
+              [(ngModel)]="templateName"
+              placeholder="e.g. Product Quality Inspection"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="templateCode">Template code *</label>
+            <input
+              id="templateCode"
+              name="templateCode"
+              [(ngModel)]="templateCode"
+              placeholder="e.g. QA-202"
+              required
+            />
+          </div>
+
+          <div class="form-field full-width">
+            <label for="templateDescription">Description</label>
+            <textarea
+              id="templateDescription"
+              name="templateDescription"
+              [(ngModel)]="templateDescription"
+              rows="3"
+              placeholder="Describe the purpose of this template"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="parameter-section">
+          <h4>First inspection parameter</h4>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="parameterName">Parameter name *</label>
+              <input
+                id="parameterName"
+                name="parameterName"
+                [(ngModel)]="parameterName"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="parameterUnit">Unit</label>
+              <input
+                id="parameterUnit"
+                name="parameterUnit"
+                [(ngModel)]="parameterUnit"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="parameterDescription">Parameter description</label>
+              <input
+                id="parameterDescription"
+                name="parameterDescription"
+                [(ngModel)]="parameterDescription"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="nominalValue">Nominal value *</label>
+              <input
+                id="nominalValue"
+                name="nominalValue"
+                type="number"
+                step="any"
+                [(ngModel)]="nominalValue"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="lowerTolerance">Lower tolerance *</label>
+              <input
+                id="lowerTolerance"
+                name="lowerTolerance"
+                type="number"
+                min="0"
+                step="any"
+                [(ngModel)]="lowerTolerance"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="upperTolerance">Upper tolerance *</label>
+              <input
+                id="upperTolerance"
+                name="upperTolerance"
+                type="number"
+                min="0"
+                step="any"
+                [(ngModel)]="upperTolerance"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="warningThreshold">Warning threshold (0–100) *</label>
+              <input
+                id="warningThreshold"
+                name="warningThreshold"
+                type="number"
+                min="0"
+                max="100"
+                [(ngModel)]="warningThreshold"
+                required
+              />
+            </div>
+
+            <div class="form-field checkbox-field">
+              <input
+                id="parameterRequired"
+                name="parameterRequired"
+                type="checkbox"
+                [(ngModel)]="parameterRequired"
+              />
+              <label for="parameterRequired">
+                This parameter is required
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            class="primary-button"
+            type="submit"
+            [disabled]="creatingTemplate()"
+          >
+            {{
+              creatingTemplate()
+                ? 'Saving...'
+                : editingTemplateId()
+                  ? 'Save Changes'
+                  : 'Save Draft Template'
+            }}
+          </button>
+
+          <button
+            class="secondary-button"
+            type="button"
+            (click)="cancelEdit()"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+
+      <!-- Template list -->
+      <section class="templates-section">
+        <h3>
+          {{ getStoredRole() === 'inspector' ? 'Available Inspection Templates' : 'All Templates' }}
+        </h3>
+
+        <div *ngIf="templatesLoading()" class="loading-state">
+          Loading templates...
+        </div>
+
+        <div
+          *ngIf="!templatesLoading() && templates().length === 0"
+          class="empty-state"
+        >
+          <h3>No templates found</h3>
+          <p>
+            {{
+              getStoredRole() === 'inspector'
+                ? 'No published templates are available for inspection yet.'
+                : 'Create a new inspection template to get started.'
+            }}
+          </p>
+        </div>
+
+        <div class="template-list" *ngIf="!templatesLoading()">
+          <article class="template-card" *ngFor="let template of templates()">
+            <div class="template-card-header">
+              <div>
+                <span class="template-code">{{ template.templateCode }}</span>
+
+                <span
+                  class="status-badge"
+                  [class.draft]="template.status === 'draft'"
+                  [class.published]="template.status === 'published'"
+                >
+                  {{ template.status }}
+                </span>
+              </div>
+            </div>
+
+            <h3>{{ template.name }}</h3>
+            <p>{{ template.description || 'No description provided.' }}</p>
+
+            <div class="template-meta">
+              <span>{{ template.parameters?.length || 0 }} parameter(s)</span>
+              <span>Version {{ template.version }}</span>
+            </div>
+
+            <div class="parameter-list" *ngIf="template.parameters?.length">
+              <h4>Parameters</h4>
+
+              <div
+                class="parameter-item"
+                *ngFor="let parameter of template.parameters"
+              >
+                <strong>{{ parameter.name }}</strong>
+                <p *ngIf="parameter.description">
+                  {{ parameter.description }}
+                </p>
+                <p>Nominal: {{ parameter.nominalValue }} {{ parameter.unit }}</p>
+                <p>
+                  Tolerance: -{{ parameter.lowerTolerance }} /
+                  +{{ parameter.upperTolerance }} {{ parameter.unit }}
+                </p>
+              </div>
+            </div>
+
+            <div class="template-actions" *ngIf="getStoredRole() === 'admin'">
+              <button
+                *ngIf="template.status === 'draft'"
+                type="button"
+                class="secondary-button"
+                (click)="editTemplate(template)"
+              >
+                Edit Draft
+              </button>
+
+              <button
+                *ngIf="template.status === 'draft'"
+                type="button"
+                class="primary-button"
+                (click)="publishTemplate(template)"
+                [disabled]="publishingId() === template._id"
+              >
+                {{ publishingId() === template._id ? 'Publishing...' : 'Publish' }}
+              </button>
+
+              <button
+                *ngIf="template.status === 'draft'"
+                type="button"
+                class="danger-button"
+                (click)="deleteTemplate(template)"
+                [disabled]="deletingId() === template._id"
+              >
+                {{ deletingId() === template._id ? 'Deleting...' : 'Delete Draft' }}
+              </button>
+
+              <span
+                *ngIf="template.status === 'published'"
+                class="published-note"
+              >
+                This template is published.
+              </span>
+            </div>
+
+            <div
+              class="template-actions"
+              *ngIf="getStoredRole() === 'inspector' && template.status === 'published'"
+            >
+              <button
+                type="button"
+                class="primary-button"
+                (click)="openInspection(template)"
+              >
+                Start Inspection
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
