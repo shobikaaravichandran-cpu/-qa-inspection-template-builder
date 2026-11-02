@@ -10,6 +10,8 @@ const { connectDB } = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const inspectionRoutes = require("./routes/inspectionRoutes");
+const machineRoutes = require("./routes/machineRoutes");
+const instrumentRoutes = require('./routes/instrumentRoutes');
 
 const app = express();
 const PORT = 5000;
@@ -27,6 +29,9 @@ app.use((req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/templates", templateRoutes);
 app.use("/api/inspections", inspectionRoutes);
+app.use("/api/machines", machineRoutes);
+app.use('/api/instruments', instrumentRoutes);
+
 
 // API health check
 app.get("/", (req, res) => {

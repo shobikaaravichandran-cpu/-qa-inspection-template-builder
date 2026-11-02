@@ -1,539 +1,1102 @@
 
-<main>
-  <section class="auth-container" *ngIf="!isDashboard()">
-    <div class="auth-content">
-      <div class="brand">
+<div class="app-shell">
+
+  <!-- LOGIN PAGE -->
+  @if (!isDashboard()) {
+    <section class="login-page">
+      <div class="login-card">
         <div class="brand-mark">W</div>
-        <h1>Wimera</h1>
-        <p>QA Inspection Template Builder</p>
+        <p class="eyebrow">QUALITY MANAGEMENT SYSTEM</p>
+        <h1>QA Inspection</h1>
+        <h2>Template Builder</h2>
+        <p class="login-description">Build. Inspect. Verify.</p>
+
+        <div class="login-form">
+          <label>Username</label>
+          <input type="text" [(ngModel)]="username"
+            placeholder="Enter your username" autocomplete="username" />
+
+          <label>Password</label>
+          <input type="password" [(ngModel)]="password"
+            placeholder="Enter your password" autocomplete="current-password" />
+
+          @if (isRegisterMode) {
+            <label>Account role</label>
+            <select [(ngModel)]="selectedRole">
+              <option value="inspector">Inspector</option>
+              <option value="admin">Admin</option>
+            </select>
+          }
+
+          <button class="primary-button login-button"
+            (click)="submit()" [disabled]="loading()">
+            @if (loading()) {
+              Please wait...
+            } @else {
+              {{ isRegisterMode ? 'Create Account' : 'Sign In' }}
+            }
+          </button>
+
+          @if (loginMessage()) {
+            <p class="message"
+              [class.success]="loginSuccess()"
+              [class.error]="!loginSuccess()">
+              {{ loginMessage() }}
+            </p>
+          }
+
+          <button class="text-button" (click)="toggleMode()">
+            {{ isRegisterMode ? 'Already have an account? Sign in' : 'New user? Register here' }}
+          </button>
+        </div>
+
+        <p class="login-footer">Wimera · QA Inspection System</p>
+      </div>
+    </section>
+  }
+
+  <!-- DASHBOARD -->
+  @if (isDashboard()) {
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark small">W</div>
+        <div>
+          <h2>Wimera QA</h2>
+          <p>Inspection Template Builder</p>
+        </div>
       </div>
 
-      <h2>{{ isRegisterMode ? 'Create Account' : 'Welcome Back' }}</h2>
-      <p>
-        {{
-          isRegisterMode
-            ? 'Register to request access to your workspace.'
-            : 'Sign in to continue to your workspace.'
-        }}
-      </p>
-
-      <form (ngSubmit)="submit()">
-        <div class="form-field">
-          <label for="username">Username</label>
-          <input
-            id="username"
-            name="username"
-            [(ngModel)]="username"
-            autocomplete="username"
-            placeholder="Enter your username"
-            required
-          />
+      <div class="topbar-actions">
+        <div class="user-info">
+          <span class="user-avatar">
+            {{ getStoredUsername().charAt(0).toUpperCase() }}
+          </span>
+          <div>
+            <strong>{{ getStoredUsername() }}</strong>
+            <small>{{ getStoredRole() }}</small>
+          </div>
         </div>
-
-        <div class="form-field">
-          <label for="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            [(ngModel)]="password"
-            [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'"
-            placeholder="Enter your password"
-            required
-          />
-        </div>
-
-        <div class="form-field" *ngIf="isRegisterMode">
-          <label for="role">Account type</label>
-          <select id="role" name="role" [(ngModel)]="selectedRole">
-            <option value="inspector">Inspector</option>
-            <option value="client">Client</option>
-          </select>
-        </div>
-
-        <button
-          class="primary-button auth-submit"
-          type="submit"
-          [disabled]="loading()"
-        >
-          {{
-            loading()
-              ? 'Please wait...'
-              : isRegisterMode
-                ? 'Create Account'
-                : 'Sign In'
-          }}
-        </button>
-
-        <p
-          *ngIf="loginMessage()"
-          class="status-message"
-          [class.success]="loginSuccess()"
-          [class.error]="!loginSuccess()"
-          role="status"
-        >
-          {{ loginMessage() }}
-        </p>
-      </form>
-
-      <p class="auth-switch">
-        {{ isRegisterMode ? 'Already have an account?' : "Don't have an account?" }}
-        <button type="button" class="text-button" (click)="toggleMode()">
-          {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
-        </button>
-      </p>
-
-      <p class="auth-footer">
-        Secure access for Admin, Inspector and Client.
-      </p>
-    </div>
-  </section>
-
-  <section class="dashboard" *ngIf="isDashboard()">
-    <header class="dashboard-header">
-      <div>
-        <h1>Wimera</h1>
-        <p>QA Inspection Template Builder</p>
-      </div>
-
-      <div class="header-user">
-        <span>{{ getStoredUsername() }} · {{ getStoredRole() | titlecase }}</span>
-        <button type="button" (click)="logout()">Sign Out</button>
+        <button class="outline-button" (click)="logout()">Sign out</button>
       </div>
     </header>
 
-    <div class="dashboard-content">
-      <h2>Inspection Templates</h2>
-      <p>Create, manage and review your quality inspection templates.</p>
+    <main class="dashboard">
 
-      <div class="dashboard-toolbar">
-        <button
-          *ngIf="getStoredRole() === 'admin'"
-          class="primary-button"
-          type="button"
-          (click)="cancelEdit(); showCreateForm.set(!showCreateForm())"
-        >
-          {{ showCreateForm() ? 'Close Form' : '+ Create Template' }}
-        </button>
-
-        <button
-          class="secondary-button"
-          type="button"
-          (click)="loadTemplates()"
-          [disabled]="templatesLoading()"
-        >
-          {{ templatesLoading() ? 'Refreshing...' : 'Refresh' }}
-        </button>
-      </div>
-
-      <div
-        *ngIf="templateMessage()"
-        class="status-message"
-        [class.success]="templateSuccess()"
-        [class.error]="!templateSuccess()"
-        role="status"
-      >
-        {{ templateMessage() }}
-      </div>
-
-      <div
-        *ngIf="inspectionMessage()"
-        class="status-message"
-        [class.success]="inspectionSuccess()"
-        [class.error]="!inspectionSuccess()"
-        role="status"
-      >
-        {{ inspectionMessage() }}
-      </div>
-
-      <!-- Inspector submission form -->
-      <section
-        class="template-form"
-        *ngIf="selectedInspectionTemplate() as inspectionTemplate"
-      >
-        <h3>Perform Inspection</h3>
-        <h4>{{ inspectionTemplate.name }}</h4>
-        <p>
-          Template code: {{ inspectionTemplate.templateCode }}
-          · Version {{ inspectionTemplate.version }}
-        </p>
-
-        <form (ngSubmit)="submitInspection()">
-          <div
-            class="parameter-section"
-            *ngFor="let parameter of inspectionTemplate.parameters"
-          >
-            <h4>{{ parameter.name }}</h4>
-
-            <p *ngIf="parameter.description">
-              {{ parameter.description }}
-            </p>
-
-            <p>
-              Nominal: {{ parameter.nominalValue }} {{ parameter.unit }}
-            </p>
-
-            <p>
-              Allowed range:
-              {{ parameter.nominalValue - parameter.lowerTolerance }}
-              to
-              {{ parameter.nominalValue + parameter.upperTolerance }}
-              {{ parameter.unit }}
-            </p>
-
-            <div class="form-field">
-              <label [for]="'actual-' + parameter._id">
-                Actual measured value {{ parameter.unit ? '(' + parameter.unit + ')' : '' }}
-                <span *ngIf="parameter.required">*</span>
-              </label>
-
-              <input
-                [id]="'actual-' + parameter._id"
-                [name]="'actual-' + parameter._id"
-                type="number"
-                step="any"
-                [(ngModel)]="inspectionValues[parameter._id!]"
-                required
-              />
-            </div>
-
-            <div class="form-field">
-              <label [for]="'remarks-' + parameter._id">
-                Remarks
-              </label>
-
-              <input
-                [id]="'remarks-' + parameter._id"
-                [name]="'remarks-' + parameter._id"
-                [(ngModel)]="inspectionRemarks[parameter._id!]"
-                placeholder="Optional remarks"
-              />
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="inspectionNotes">Inspection notes</label>
-            <textarea
-              id="inspectionNotes"
-              name="inspectionNotes"
-              [(ngModel)]="inspectionNotes"
-              rows="3"
-              placeholder="Add overall inspection notes"
-            ></textarea>
-          </div>
-
-          <div class="form-actions">
-            <button
-              class="primary-button"
-              type="submit"
-              [disabled]="inspectionSubmitting()"
-            >
-              {{
-                inspectionSubmitting()
-                  ? 'Submitting...'
-                  : 'Submit Inspection'
-              }}
-            </button>
-
-            <button
-              class="secondary-button"
-              type="button"
-              (click)="cancelInspection()"
-              [disabled]="inspectionSubmitting()"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+      <!-- WELCOME -->
+      <section class="welcome-section">
+        <div>
+          <p class="eyebrow">QUALITY CONTROL WORKSPACE</p>
+          <h1>Welcome back, {{ getStoredUsername() }}</h1>
+          <p>Manage inspection templates and quality workflows from one place.</p>
+        </div>
+        <div class="welcome-icon">✓</div>
       </section>
 
-      <!-- Admin template form -->
-      <form
-        *ngIf="showCreateForm() && getStoredRole() === 'admin'"
-        class="template-form"
-        (ngSubmit)="createTemplate()"
-      >
-        <h3>
-          {{ editingTemplateId() ? 'Edit Draft Template' : 'Create Draft Template' }}
-        </h3>
+      <!-- SUMMARY -->
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-icon">▤</span>
+          <div>
+            <p>Total templates</p>
+            <h2>{{ templates().length }}</h2>
+          </div>
+        </article>
 
-        <div class="form-grid">
-          <div class="form-field">
-            <label for="templateName">Template name *</label>
-            <input
-              id="templateName"
-              name="templateName"
-              [(ngModel)]="templateName"
-              placeholder="e.g. Product Quality Inspection"
-              required
-            />
+        <article class="stat-card">
+          <span class="stat-icon">✎</span>
+          <div>
+            <p>Draft templates</p>
+            <h2>{{ templates().filter(t => t.status === 'draft').length }}</h2>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon">✓</span>
+          <div>
+            <p>Published templates</p>
+            <h2>{{ templates().filter(t => t.status === 'published').length }}</h2>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon">⚙</span>
+          <div>
+            <p>Machine types</p>
+            <h2>{{ machines().length }}</h2>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon">📏</span>
+          <div>
+            <p>Instrument types</p>
+            <h2>{{ instruments().length }}</h2>
+          </div>
+        </article>
+      </section>
+
+      <!-- PART MASTER TEMPLATE SECTION -->
+      <section class="content-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TEMPLATE MANAGEMENT</p>
+            <h2>Part Master Templates</h2>
+            <p class="section-description">
+              Create and manage reusable inspection templates for parts.
+            </p>
           </div>
 
-          <div class="form-field">
-            <label for="templateCode">Template code *</label>
-            <input
-              id="templateCode"
-              name="templateCode"
-              [(ngModel)]="templateCode"
-              placeholder="e.g. QA-202"
-              required
-            />
+          @if (getStoredRole() === 'admin') {
+            <button class="primary-button"
+              (click)="showCreateForm.set(!showCreateForm())">
+              {{ showCreateForm() ? 'Close Builder' : '+ Create Template' }}
+            </button>
+          }
+        </div>
+
+        @if (templateMessage()) {
+          <div class="message"
+            [class.success]="templateSuccess()"
+            [class.error]="!templateSuccess()">
+            {{ templateMessage() }}
           </div>
+        }
 
-          <div class="form-field full-width">
-            <label for="templateDescription">Description</label>
-            <textarea
-              id="templateDescription"
-              name="templateDescription"
-              [(ngModel)]="templateDescription"
-              rows="3"
-              placeholder="Describe the purpose of this template"
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="parameter-section">
-          <h4>First inspection parameter</h4>
-
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="parameterName">Parameter name *</label>
-              <input
-                id="parameterName"
-                name="parameterName"
-                [(ngModel)]="parameterName"
-                required
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="parameterUnit">Unit</label>
-              <input
-                id="parameterUnit"
-                name="parameterUnit"
-                [(ngModel)]="parameterUnit"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="parameterDescription">Parameter description</label>
-              <input
-                id="parameterDescription"
-                name="parameterDescription"
-                [(ngModel)]="parameterDescription"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="nominalValue">Nominal value *</label>
-              <input
-                id="nominalValue"
-                name="nominalValue"
-                type="number"
-                step="any"
-                [(ngModel)]="nominalValue"
-                required
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="lowerTolerance">Lower tolerance *</label>
-              <input
-                id="lowerTolerance"
-                name="lowerTolerance"
-                type="number"
-                min="0"
-                step="any"
-                [(ngModel)]="lowerTolerance"
-                required
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="upperTolerance">Upper tolerance *</label>
-              <input
-                id="upperTolerance"
-                name="upperTolerance"
-                type="number"
-                min="0"
-                step="any"
-                [(ngModel)]="upperTolerance"
-                required
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="warningThreshold">Warning threshold (0–100) *</label>
-              <input
-                id="warningThreshold"
-                name="warningThreshold"
-                type="number"
-                min="0"
-                max="100"
-                [(ngModel)]="warningThreshold"
-                required
-              />
-            </div>
-
-            <div class="form-field checkbox-field">
-              <input
-                id="parameterRequired"
-                name="parameterRequired"
-                type="checkbox"
-                [(ngModel)]="parameterRequired"
-              />
-              <label for="parameterRequired">
-                This parameter is required
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button
-            class="primary-button"
-            type="submit"
-            [disabled]="creatingTemplate()"
-          >
-            {{
-              creatingTemplate()
-                ? 'Saving...'
-                : editingTemplateId()
-                  ? 'Save Changes'
-                  : 'Save Draft Template'
-            }}
-          </button>
-
-          <button
-            class="secondary-button"
-            type="button"
-            (click)="cancelEdit()"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-
-      <!-- Template list -->
-      <section class="templates-section">
-        <h3>
-          {{ getStoredRole() === 'inspector' ? 'Available Inspection Templates' : 'All Templates' }}
-        </h3>
-
-        <div *ngIf="templatesLoading()" class="loading-state">
-          Loading templates...
-        </div>
-
-        <div
-          *ngIf="!templatesLoading() && templates().length === 0"
-          class="empty-state"
-        >
-          <h3>No templates found</h3>
-          <p>
-            {{
-              getStoredRole() === 'inspector'
-                ? 'No published templates are available for inspection yet.'
-                : 'Create a new inspection template to get started.'
-            }}
-          </p>
-        </div>
-
-        <div class="template-list" *ngIf="!templatesLoading()">
-          <article class="template-card" *ngFor="let template of templates()">
-            <div class="template-card-header">
+        <!-- TEMPLATE BUILDER -->
+        @if (showCreateForm()) {
+          <section class="builder-card">
+            <div class="builder-heading">
               <div>
-                <span class="template-code">{{ template.templateCode }}</span>
+                <p class="eyebrow">TEMPLATE CONFIGURATION</p>
+                <h2>{{ editingTemplateId() ? 'Edit Template' : 'Create New Template' }}</h2>
+                <p>Enter the template details and configure its parameters.</p>
+              </div>
+              <span class="draft-label">DRAFT</span>
+            </div>
 
-                <span
-                  class="status-badge"
-                  [class.draft]="template.status === 'draft'"
-                  [class.published]="template.status === 'published'"
-                >
-                  {{ template.status }}
-                </span>
+            <div class="form-section">
+              <h3>01. Template Details</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Template Name *</label>
+                  <input type="text" [(ngModel)]="templateName"
+                    placeholder="Example: Shaft Inspection" />
+                </div>
+                <div class="field">
+                  <label>Template Code *</label>
+                  <input type="text" [(ngModel)]="templateCode"
+                    placeholder="Example: TMP-SHAFT-001" />
+                </div>
+                <div class="field full-width">
+                  <label>Description</label>
+                  <textarea [(ngModel)]="templateDescription" rows="3"
+                    placeholder="Describe the purpose of this template"></textarea>
+                </div>
               </div>
             </div>
 
-            <h3>{{ template.name }}</h3>
-            <p>{{ template.description || 'No description provided.' }}</p>
-
-            <div class="template-meta">
-              <span>{{ template.parameters?.length || 0 }} parameter(s)</span>
-              <span>Version {{ template.version }}</span>
-            </div>
-
-            <div class="parameter-list" *ngIf="template.parameters?.length">
-              <h4>Parameters</h4>
-
-              <div
-                class="parameter-item"
-                *ngFor="let parameter of template.parameters"
-              >
-                <strong>{{ parameter.name }}</strong>
-                <p *ngIf="parameter.description">
-                  {{ parameter.description }}
-                </p>
-                <p>Nominal: {{ parameter.nominalValue }} {{ parameter.unit }}</p>
-                <p>
-                  Tolerance: -{{ parameter.lowerTolerance }} /
-                  +{{ parameter.upperTolerance }} {{ parameter.unit }}
-                </p>
+            <div class="form-section">
+              <h3>02. Part Details</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Part Number *</label>
+                  <input type="text" [(ngModel)]="partDetails.partNumber"
+                    placeholder="Enter part number" />
+                </div>
+                <div class="field">
+                  <label>Part Name *</label>
+                  <input type="text" [(ngModel)]="partDetails.partName"
+                    placeholder="Enter part name" />
+                </div>
+                <div class="field">
+                  <label>Customer</label>
+                  <input type="text" [(ngModel)]="partDetails.customer"
+                    placeholder="Customer name" />
+                </div>
+                <div class="field">
+                  <label>Drawing Number</label>
+                  <input type="text" [(ngModel)]="partDetails.drawingNumber"
+                    placeholder="Drawing reference" />
+                </div>
+                <div class="field">
+                  <label>Revision</label>
+                  <input type="text" [(ngModel)]="partDetails.revision"
+                    placeholder="Example: Rev 01" />
+                </div>
+                <div class="field full-width">
+                  <label>Part Description</label>
+                  <textarea [(ngModel)]="partDetails.partDescription" rows="2"
+                    placeholder="Describe the part"></textarea>
+                </div>
               </div>
             </div>
 
-            <div class="template-actions" *ngIf="getStoredRole() === 'admin'">
-              <button
-                *ngIf="template.status === 'draft'"
-                type="button"
-                class="secondary-button"
-                (click)="editTemplate(template)"
-              >
-                Edit Draft
-              </button>
+            <div class="form-section">
+              <div class="section-heading compact">
+                <div>
+                  <h3>03. Inspection Categories</h3>
+                  <p class="muted">Organize parameters into categories for easier inspection.</p>
+                </div>
+                <button class="outline-button" (click)="addCategory()">+ Add Category</button>
+              </div>
 
-              <button
-                *ngIf="template.status === 'draft'"
-                type="button"
-                class="primary-button"
-                (click)="publishTemplate(template)"
-                [disabled]="publishingId() === template._id"
-              >
-                {{ publishingId() === template._id ? 'Publishing...' : 'Publish' }}
-              </button>
+              @for (category of categories; track $index) {
+                <article class="category-card">
+                  <div class="category-heading">
+                    <div class="category-number">
+                      {{ ($index + 1).toString().padStart(2, '0') }}
+                    </div>
+                    <div class="category-title">
+                      <h4>Category {{ $index + 1 }}</h4>
+                      <span>{{ category.parameters.length }} parameter(s)</span>
+                    </div>
+                    <button class="danger-text" (click)="removeCategory($index)">
+                      Remove category
+                    </button>
+                  </div>
 
-              <button
-                *ngIf="template.status === 'draft'"
-                type="button"
-                class="danger-button"
-                (click)="deleteTemplate(template)"
-                [disabled]="deletingId() === template._id"
-              >
-                {{ deletingId() === template._id ? 'Deleting...' : 'Delete Draft' }}
-              </button>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Category Name *</label>
+                      <input type="text" [(ngModel)]="category.name"
+                        placeholder="Example: Dimensional Inspection" />
+                    </div>
+                    <div class="field">
+                      <label>Category Source</label>
+                      <select [(ngModel)]="category.source">
+                        <option value="manual">Manual</option>
+                        <option value="machine-master">Machine Master</option>
+                        <option value="instrument-master">Instrument Master</option>
+                      </select>
+                    </div>
+                    <div class="field full-width">
+                      <label>Category Description</label>
+                      <input type="text" [(ngModel)]="category.description"
+                        placeholder="Optional category description" />
+                    </div>
+                  </div>
 
-              <span
-                *ngIf="template.status === 'published'"
-                class="published-note"
-              >
-                This template is published.
-              </span>
+                  <div class="parameters-heading">
+                    <h4>Parameters</h4>
+                    <button class="outline-button small-button"
+                      (click)="addParameter($index)">+ Add Parameter</button>
+                  </div>
+
+                  @for (parameter of category.parameters; track $index) {
+                    <div class="parameter-card">
+                      <div class="parameter-heading">
+                        <strong>Parameter {{ $index + 1 }}</strong>
+                        <button class="danger-text"
+                          (click)="removeParameter(categories.indexOf(category), $index)">
+                          Remove
+                        </button>
+                      </div>
+
+                      <div class="form-grid">
+                        <div class="field">
+                          <label>Parameter Name *</label>
+                          <input type="text" [(ngModel)]="parameter.name"
+                            placeholder="Example: Outer Diameter" />
+                        </div>
+                        <div class="field">
+                          <label>Parameter Type</label>
+                          <select [(ngModel)]="parameter.parameterType"
+                            (ngModelChange)="onParameterTypeChange(parameter)">
+                            <option value="number">Number</option>
+                            <option value="range">Range</option>
+                            <option value="text">Text</option>
+                            <option value="alphanumeric">Alphanumeric</option>
+                            <option value="boolean">Boolean</option>
+                            <option value="ok-no">OK / NO</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label>Checking Part</label>
+                          <input type="text" [(ngModel)]="parameter.checkingPart"
+                            placeholder="Part or location to check" />
+                        </div>
+                        <div class="field">
+                          <label>Checking Method</label>
+                          <input type="text" [(ngModel)]="parameter.checkingMethod"
+                            placeholder="Example: Vernier Caliper" />
+                        </div>
+                        <div class="field">
+                          <label>Requirement</label>
+                          <input type="text" [(ngModel)]="parameter.requirement"
+                            placeholder="Inspection requirement" />
+                        </div>
+                        <div class="field">
+                          <label>Unit</label>
+                          <input type="text" [(ngModel)]="parameter.unit"
+                            placeholder="mm, kg, etc." />
+                        </div>
+
+                        @if (parameter.parameterType === 'number' || parameter.parameterType === 'range') {
+                          <div class="field">
+                            <label>Nominal Value</label>
+                            <input type="number" [(ngModel)]="parameter.nominalValue" />
+                          </div>
+                          <div class="field">
+                            <label>Lower Tolerance</label>
+                            <input type="number" min="0" [(ngModel)]="parameter.lowerTolerance" />
+                          </div>
+                          <div class="field">
+                            <label>Upper Tolerance</label>
+                            <input type="number" min="0" [(ngModel)]="parameter.upperTolerance" />
+                          </div>
+                          <div class="field">
+                            <label>Warning Threshold (%)</label>
+                            <input type="number" min="0" max="100"
+                              [(ngModel)]="parameter.warningThreshold" />
+                          </div>
+                        }
+
+                        <div class="field full-width">
+                          <label>Acceptance Criteria</label>
+                          <textarea [(ngModel)]="parameter.acceptanceCriteria" rows="2"
+                            placeholder="Define acceptance conditions"></textarea>
+                        </div>
+                        <div class="field full-width">
+                          <label>Parameter Description</label>
+                          <textarea [(ngModel)]="parameter.description" rows="2"
+                            placeholder="Additional information"></textarea>
+                        </div>
+                        <div class="field full-width checkbox-field">
+                          <label>
+                            <input type="checkbox" [(ngModel)]="parameter.required" />
+                            This parameter is required during inspection
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </article>
+              }
             </div>
 
-            <div
-              class="template-actions"
-              *ngIf="getStoredRole() === 'inspector' && template.status === 'published'"
-            >
-              <button
-                type="button"
-                class="primary-button"
-                (click)="openInspection(template)"
-              >
-                Start Inspection
+            <div class="builder-actions">
+              <button class="outline-button" (click)="cancelTemplateForm()">Cancel</button>
+              <button class="primary-button" (click)="createTemplate()"
+                [disabled]="creatingTemplate()">
+                {{ creatingTemplate() ? 'Saving...' : editingTemplateId() ? 'Update Draft' : 'Save Draft' }}
               </button>
             </div>
-          </article>
+          </section>
+        }
+
+        <!-- SAVED TEMPLATES -->
+        <div class="template-list-heading">
+          <h3>Saved Templates</h3>
+          <button class="outline-button small-button" (click)="loadTemplates()">↻ Refresh</button>
         </div>
+
+        @if (templatesLoading()) {
+          <div class="empty-state"><p>Loading templates...</p></div>
+        } @else if (templates().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">▤</div>
+            <h3>No templates available</h3>
+            <p>Create your first part master template to get started.</p>
+          </div>
+        } @else {
+          <div class="template-grid">
+            @for (template of templates(); track template._id) {
+              <article class="template-card">
+                <div class="template-card-top">
+                  <span class="status-pill"
+                    [class.published]="template.status === 'published'">
+                    {{ template.status || 'draft' }}
+                  </span>
+                  <span class="template-version">Version {{ template.version || 1 }}</span>
+                </div>
+
+                <h3>{{ template.name }}</h3>
+                <p class="template-code">{{ template.templateCode }}</p>
+                <p class="template-description">
+                  {{ template.description || 'No description provided.' }}
+                </p>
+
+                <div class="template-meta">
+                  <div>
+                    <small>Part Number</small>
+                    <strong>{{ template.partDetails?.partNumber || '—' }}</strong>
+                  </div>
+                  <div>
+                    <small>Part Name</small>
+                    <strong>{{ template.partDetails?.partName || '—' }}</strong>
+                  </div>
+                  <div>
+                    <small>Categories</small>
+                    <strong>{{ template.categories?.length || 0 }}</strong>
+                  </div>
+                </div>
+
+                <div class="template-actions">
+                  @if (getStoredRole() === 'admin' && template.status === 'draft') {
+                    <button class="outline-button small-button"
+                      (click)="editTemplate(template)">Edit</button>
+                    <button class="primary-button small-button"
+                      (click)="publishTemplate(template)"
+                      [disabled]="publishingId() === template._id">
+                      {{ publishingId() === template._id ? 'Publishing...' : 'Publish' }}
+                    </button>
+                    <button class="danger-button small-button"
+                      (click)="deleteTemplate(template)"
+                      [disabled]="deletingId() === template._id">Delete</button>
+                  }
+
+                  @if (template.status === 'published') {
+                    <button class="primary-button small-button"
+                      (click)="openInspection(template)">Start Inspection</button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
       </section>
-    </div>
-  </section>
-</main>
+
+      <!-- MACHINE TYPE MASTER -->
+      <section class="content-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MACHINE CONFIGURATION</p>
+            <h2>Machine Type Master</h2>
+            <p class="section-description">
+              Configure machine types, their inspection categories, and parameters.
+            </p>
+          </div>
+
+          @if (getStoredRole() === 'admin') {
+            <button class="primary-button"
+              (click)="showMachineForm.set(!showMachineForm())">
+              {{ showMachineForm() ? 'Close Builder' : '+ Add Machine Type' }}
+            </button>
+          }
+        </div>
+
+        @if (machineMessage()) {
+          <div class="message"
+            [class.success]="machineSuccess()"
+            [class.error]="!machineSuccess()">
+            {{ machineMessage() }}
+          </div>
+        }
+
+        <!-- MACHINE FORM -->
+        @if (showMachineForm()) {
+          <section class="builder-card">
+            <div class="builder-heading">
+              <div>
+                <p class="eyebrow">MACHINE CONFIGURATION</p>
+                <h2>{{ editingMachineId() ? 'Edit Machine Type' : 'Create Machine Type' }}</h2>
+                <p>Define the machine and configure its inspection parameters.</p>
+              </div>
+              <span class="draft-label">MACHINE MASTER</span>
+            </div>
+
+            <div class="form-section">
+              <h3>01. Machine Details</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Machine Name *</label>
+                  <input type="text" [(ngModel)]="machineName"
+                    placeholder="Example: CNC Turning Machine" />
+                </div>
+                <div class="field">
+                  <label>Machine Code *</label>
+                  <input type="text" [(ngModel)]="machineCode"
+                    placeholder="Example: MCH-CNC-001" />
+                </div>
+                <div class="field full-width">
+                  <label>Description</label>
+                  <textarea [(ngModel)]="machineDescription" rows="3"
+                    placeholder="Describe the machine type"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-heading compact">
+                <div>
+                  <h3>02. Machine Categories</h3>
+                  <p class="muted">Add the categories and parameters to be checked for this machine.</p>
+                </div>
+                <button class="outline-button" (click)="addMachineCategory()">+ Add Category</button>
+              </div>
+
+              @for (category of machineCategories; track $index) {
+                <article class="category-card">
+                  <div class="category-heading">
+                    <div class="category-number">
+                      {{ ($index + 1).toString().padStart(2, '0') }}
+                    </div>
+                    <div class="category-title">
+                      <h4>Machine Category {{ $index + 1 }}</h4>
+                      <span>{{ category.parameters.length }} parameter(s)</span>
+                    </div>
+                    <button class="danger-text"
+                      (click)="removeMachineCategory($index)">
+                      Remove category
+                    </button>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Category Name *</label>
+                      <input type="text" [(ngModel)]="category.categoryName"
+                        placeholder="Example: Machine Setup" />
+                    </div>
+
+                    <div class="field">
+                      <label>Import from Published Part Template</label>
+                      <select [(ngModel)]="category.sourceTemplateId">
+                        <option [ngValue]="null">Manual configuration</option>
+                        @for (template of templates(); track template._id) {
+                          @if (template.status === 'published') {
+                            <option [ngValue]="template._id">
+                              {{ template.name }} ({{ template.templateCode }})
+                            </option>
+                          }
+                        }
+                      </select>
+                      <small class="muted">
+                        Selecting a template records its source. It does not automatically copy its categories or parameters yet.
+                      </small>
+                    </div>
+                  </div>
+
+                  <div class="parameters-heading">
+                    <h4>Machine Parameters</h4>
+                    <button class="outline-button small-button"
+                      (click)="addMachineParameter($index)">
+                      + Add Parameter
+                    </button>
+                  </div>
+
+                  @for (parameter of category.parameters; track $index) {
+                    <div class="parameter-card">
+                      <div class="parameter-heading">
+                        <strong>Parameter {{ $index + 1 }}</strong>
+                        <button class="danger-text"
+                          (click)="removeMachineParameter(machineCategories.indexOf(category), $index)">
+                          Remove
+                        </button>
+                      </div>
+
+                      <div class="form-grid">
+                        <div class="field">
+                          <label>Parameter Name *</label>
+                          <input type="text" [(ngModel)]="parameter.parameterName"
+                            placeholder="Example: Spindle Speed" />
+                        </div>
+
+                        <div class="field">
+                          <label>Parameter Type</label>
+                          <select [(ngModel)]="parameter.parameterType">
+                            <option value="number">Number</option>
+                            <option value="range">Range</option>
+                            <option value="text">Text</option>
+                            <option value="alphanumeric">Alphanumeric</option>
+                            <option value="boolean">Boolean</option>
+                            <option value="ok-no">OK / NO</option>
+                          </select>
+                        </div>
+
+                        <div class="field">
+                          <label>Unit</label>
+                          <input type="text" [(ngModel)]="parameter.unit"
+                            placeholder="RPM, mm, °C, etc." />
+                        </div>
+
+                        <div class="field">
+                          <label>Requirement</label>
+                          <input type="text" [(ngModel)]="parameter.requirement"
+                            placeholder="Required operating condition" />
+                        </div>
+
+                        <div class="field full-width">
+                          <label>Acceptance Criteria</label>
+                          <textarea [(ngModel)]="parameter.acceptanceCriteria"
+                            rows="2" placeholder="Define acceptable conditions"></textarea>
+                        </div>
+
+                        <div class="field full-width">
+                          <label>Description</label>
+                          <textarea [(ngModel)]="parameter.description"
+                            rows="2" placeholder="Additional parameter information"></textarea>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+
+            <div class="builder-actions">
+              <button class="outline-button" (click)="cancelMachineForm()">Cancel</button>
+              <button class="primary-button"
+                (click)="createMachine()" [disabled]="creatingMachine()">
+                {{ creatingMachine() ? 'Saving...' : editingMachineId() ? 'Update Machine Type' : 'Save Machine Type' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- SAVED MACHINE TYPES -->
+        <div class="template-list-heading">
+          <h3>Saved Machine Types</h3>
+          <button class="outline-button small-button" (click)="loadMachines()">↻ Refresh</button>
+        </div>
+
+        @if (machinesLoading()) {
+          <div class="empty-state"><p>Loading machine types...</p></div>
+        } @else if (machines().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">⚙</div>
+            <h3>No machine types available</h3>
+            <p>Create your first machine type to get started.</p>
+          </div>
+        } @else {
+          <div class="template-grid">
+            @for (machine of machines(); track machine._id) {
+              <article class="template-card">
+                <div class="template-card-top">
+                  <span class="status-pill published">Machine Type</span>
+                  <span class="template-version">
+                    {{ machine.categories.length }} categor{{ machine.categories.length === 1 ? 'y' : 'ies' }}
+                  </span>
+                </div>
+
+                <h3>{{ machine.machineName }}</h3>
+                <p class="template-code">{{ machine.machineCode }}</p>
+                <p class="template-description">
+                  {{ machine.description || 'No description provided.' }}
+                </p>
+
+                <div class="template-meta">
+                  <div>
+                    <small>Categories</small>
+                    <strong>{{ machine.categories.length }}</strong>
+                  </div>
+                  <div>
+                    <small>Parameters</small>
+                    <strong>{{ getMachineParameterCount(machine) }}</strong>
+                  </div>
+                </div>
+
+                @if (machine.categories.length > 0) {
+                  <div class="machine-category-preview">
+                    @for (category of machine.categories; track $index) {
+                      <div class="machine-preview-row">
+                        <strong>{{ category.categoryName }}</strong>
+                        <small>{{ category.parameters.length }} parameter(s)</small>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (getStoredRole() === 'admin') {
+                  <div class="template-actions">
+                    <button class="outline-button small-button"
+                      (click)="editMachine(machine)">Edit</button>
+                    <button class="danger-button small-button"
+                      (click)="deleteMachine(machine)"
+                      [disabled]="deletingMachineId() === machine._id">
+                      {{ deletingMachineId() === machine._id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- INSTRUMENT MASTER -->
+      <section class="content-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MEASUREMENT CONFIGURATION</p>
+            <h2>Instrument Master</h2>
+            <p class="section-description">
+              Define measurement instrument types, their ranges, least counts and measurable dimensions.
+            </p>
+          </div>
+
+          @if (getStoredRole() === 'admin') {
+            <button class="primary-button"
+              (click)="showInstrumentForm.set(!showInstrumentForm())">
+              {{ showInstrumentForm() ? 'Close Builder' : '+ Add Instrument Type' }}
+            </button>
+          }
+        </div>
+
+        @if (instrumentMessage()) {
+          <div class="message"
+            [class.success]="instrumentSuccess()"
+            [class.error]="!instrumentSuccess()">
+            {{ instrumentMessage() }}
+          </div>
+        }
+
+        <!-- INSTRUMENT FORM -->
+        @if (showInstrumentForm()) {
+          <section class="builder-card">
+            <div class="builder-heading">
+              <div>
+                <p class="eyebrow">INSTRUMENT CONFIGURATION</p>
+                <h2>{{ editingInstrumentId() ? 'Edit Instrument Type' : 'Create Instrument Type' }}</h2>
+                <p>Configure the measuring instrument and its technical specifications.</p>
+              </div>
+              <span class="draft-label">INSTRUMENT MASTER</span>
+            </div>
+
+            <div class="form-section">
+              <h3>01. Instrument Details</h3>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label>Instrument Type *</label>
+                  <select [(ngModel)]="instrumentName">
+                    <option value="Screw Gauge">Screw Gauge</option>
+                    <option value="Vernier Caliper">Vernier Caliper</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Status</label>
+                  <select [(ngModel)]="instrumentStatus">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Measurement Range *</label>
+                  <input type="text" [(ngModel)]="instrumentMeasurementRange"
+                    placeholder="Example: 0–25" />
+                </div>
+
+                <div class="field">
+                  <label>Least Count *</label>
+                  <input type="text" [(ngModel)]="instrumentLeastCount"
+                    placeholder="Example: 0.01" />
+                </div>
+
+                <div class="field">
+                  <label>Unit</label>
+                  <input type="text" [(ngModel)]="instrumentUnit"
+                    placeholder="mm" />
+                </div>
+
+                <div class="field full-width">
+                  <label>Description</label>
+                  <textarea [(ngModel)]="instrumentDescription" rows="3"
+                    placeholder="Describe the instrument and its use"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- MEASURED DIMENSIONS -->
+            <div class="form-section">
+              <div class="section-heading compact">
+                <div>
+                  <h3>02. Measured Dimensions</h3>
+                  <p class="muted">
+                    Specify the dimensions that this instrument can measure.
+                  </p>
+                </div>
+                <button class="outline-button"
+                  (click)="addMeasuredDimension()">
+                  + Add Dimension
+                </button>
+              </div>
+
+              @for (dimension of instrumentMeasuredDimensions; track $index) {
+                <div class="form-grid instrument-dimension-row">
+                  <div class="field">
+                    <label>Dimension {{ $index + 1 }} *</label>
+                    <input type="text"
+                      [(ngModel)]="instrumentMeasuredDimensions[$index]"
+                      placeholder="Example: Outer Diameter" />
+                  </div>
+
+                  <div class="field dimension-action">
+                    <label>&nbsp;</label>
+                    <button class="danger-text"
+                      (click)="removeMeasuredDimension($index)">
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- ADDITIONAL PARAMETERS -->
+            <div class="form-section">
+              <div class="section-heading compact">
+                <div>
+                  <h3>03. Additional Parameters</h3>
+                  <p class="muted">
+                    Add technical specifications such as spindle pitch, accuracy or measuring jaw details.
+                  </p>
+                </div>
+                <button class="outline-button"
+                  (click)="addInstrumentParameter()">
+                  + Add Parameter
+                </button>
+              </div>
+
+              @for (parameter of instrumentParameters; track $index) {
+                <article class="parameter-card">
+                  <div class="parameter-heading">
+                    <strong>Additional Parameter {{ $index + 1 }}</strong>
+                    <button class="danger-text"
+                      (click)="removeInstrumentParameter($index)">
+                      Remove
+                    </button>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Parameter Name</label>
+                      <input type="text" [(ngModel)]="parameter.parameterName"
+                        placeholder="Example: Spindle Pitch" />
+                    </div>
+
+                    <div class="field">
+                      <label>Value</label>
+                      <input type="text" [(ngModel)]="parameter.value"
+                        placeholder="Example: 0.5" />
+                    </div>
+
+                    <div class="field">
+                      <label>Unit</label>
+                      <input type="text" [(ngModel)]="parameter.unit"
+                        placeholder="mm, degrees, etc." />
+                    </div>
+
+                    <div class="field full-width">
+                      <label>Description</label>
+                      <textarea [(ngModel)]="parameter.description"
+                        rows="2" placeholder="Describe this parameter"></textarea>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+
+            <div class="builder-actions">
+              <button class="outline-button"
+                (click)="cancelInstrumentForm()">
+                Cancel
+              </button>
+
+              <button class="primary-button"
+                (click)="createInstrument()"
+                [disabled]="creatingInstrument()">
+                {{ creatingInstrument()
+                  ? 'Saving...'
+                  : editingInstrumentId()
+                    ? 'Update Instrument Type'
+                    : 'Save Instrument Type' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- SAVED INSTRUMENT TYPES -->
+        <div class="template-list-heading">
+          <h3>Saved Instrument Types</h3>
+          <button class="outline-button small-button"
+            (click)="loadInstruments()">
+            ↻ Refresh
+          </button>
+        </div>
+
+        @if (instrumentsLoading()) {
+          <div class="empty-state">
+            <p>Loading instrument types...</p>
+          </div>
+        } @else if (instruments().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">📏</div>
+            <h3>No instrument types available</h3>
+            <p>Add your first Screw Gauge or Vernier Caliper definition.</p>
+          </div>
+        } @else {
+          <div class="template-grid">
+            @for (instrument of instruments(); track instrument._id) {
+              <article class="template-card">
+                <div class="template-card-top">
+                  <span class="status-pill"
+                    [class.published]="instrument.status === 'active'">
+                    {{ instrument.status }}
+                  </span>
+                  <span class="template-version">Instrument Type</span>
+                </div>
+
+                <h3>{{ instrument.instrumentName }}</h3>
+
+                <p class="template-description">
+                  {{ instrument.description || 'No description provided.' }}
+                </p>
+
+                <div class="template-meta">
+                  <div>
+                    <small>Measurement Range</small>
+                    <strong>
+                      {{ instrument.measurementRange }} {{ instrument.unit }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Least Count</small>
+                    <strong>
+                      {{ instrument.leastCount }} {{ instrument.unit }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Dimensions</small>
+                    <strong>{{ instrument.measuredDimensions.length }}</strong>
+                  </div>
+
+                  <div>
+                    <small>Additional Parameters</small>
+                    <strong>{{ getInstrumentParameterCount(instrument) }}</strong>
+                  </div>
+                </div>
+
+                @if (instrument.measuredDimensions.length > 0) {
+                  <div class="machine-category-preview">
+                    <strong class="instrument-preview-heading">
+                      Measured Dimensions
+                    </strong>
+
+                    @for (dimension of instrument.measuredDimensions; track $index) {
+                      <div class="machine-preview-row">
+                        <span>{{ dimension }}</span>
+                        <small>{{ instrument.unit }}</small>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (instrument.parameters.length > 0) {
+                  <div class="machine-category-preview">
+                    <strong class="instrument-preview-heading">
+                      Technical Parameters
+                    </strong>
+
+                    @for (parameter of instrument.parameters; track $index) {
+                      <div class="machine-preview-row">
+                        <strong>{{ parameter.parameterName }}</strong>
+                        <small>
+                          {{ parameter.value }} {{ parameter.unit }}
+                        </small>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (getStoredRole() === 'admin') {
+                  <div class="template-actions">
+                    <button class="outline-button small-button"
+                      (click)="editInstrument(instrument)">
+                      Edit
+                    </button>
+
+                    <button class="danger-button small-button"
+                      (click)="deleteInstrument(instrument)"
+                      [disabled]="deletingInstrumentId() === instrument._id">
+                      {{ deletingInstrumentId() === instrument._id
+                        ? 'Deleting...'
+                        : 'Delete' }}
+                    </button>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- INSPECTION PANEL -->
+      @if (selectedInspectionTemplate(); as selectedTemplate) {
+        <section class="builder-card inspection-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">INSPECTION WORKSPACE</p>
+              <h2>{{ selectedTemplate.name }}</h2>
+              <p>{{ selectedTemplate.templateCode }}</p>
+            </div>
+            <button class="outline-button" (click)="closeInspection()">Close</button>
+          </div>
+
+          @if (!selectedTemplate.parameters || selectedTemplate.parameters.length === 0) {
+            <div class="empty-state">
+              <h3>Category-based inspection is coming next</h3>
+              <p>
+                This template uses category-based parameters. The inspection
+                entry screen for these parameters will be implemented in the
+                next development stage.
+              </p>
+            </div>
+          } @else {
+            <div class="form-section">
+              <h3>Inspection Measurements</h3>
+
+              @for (parameter of selectedTemplate.parameters; track parameter._id) {
+                <div class="form-grid inspection-row">
+                  <div class="field">
+                    <label>{{ parameter.name }}</label>
+                    <small>{{ parameter.requirement || 'Enter actual measurement' }}</small>
+                  </div>
+                  <div class="field">
+                    <label>Actual Value</label>
+                    <input type="number"
+                      [(ngModel)]="inspectionValues[parameter._id]"
+                      placeholder="Enter measured value" />
+                  </div>
+                  <div class="field">
+                    <label>Remarks</label>
+                    <input type="text"
+                      [(ngModel)]="inspectionRemarks[parameter._id]"
+                      placeholder="Optional remarks" />
+                  </div>
+                </div>
+              }
+
+              <div class="field">
+                <label>Inspection Notes</label>
+                <textarea [(ngModel)]="inspectionNotes" rows="3"
+                  placeholder="Enter inspection notes"></textarea>
+              </div>
+
+              <button class="primary-button"
+                (click)="submitInspection()" [disabled]="inspectionSubmitting()">
+                {{ inspectionSubmitting() ? 'Submitting...' : 'Submit Inspection' }}
+              </button>
+
+              @if (inspectionMessage()) {
+                <p class="message"
+                  [class.success]="inspectionSuccess()"
+                  [class.error]="!inspectionSuccess()">
+                  {{ inspectionMessage() }}
+                </p>
+              }
+            </div>
+          }
+        </section>
+      }
+    </main>
+
+    <footer class="dashboard-footer">
+      Wimera QA Inspection Template Builder
+      <span>·</span>
+      Quality. Accuracy. Reliability.
+    </footer>
+  }
+</div>

@@ -1,45 +1,149 @@
 
 const express = require("express");
 const mongoose = require("mongoose");
+
 const Template = require("../models/template");
 const { verifyToken, requireAdmin } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// All template routes require a valid login.
 router.use(verifyToken);
 
-// List templates.
-// Admins can see all templates; other roles see published templates only.
+// Fields accepted by the template API
+const TEMPLATE_FIELDS = [
+  "name",
+  "description",
+  "templateCode",
+  "partDetails",
+  "parameters",
+  "categories",
+  "inProcessHeaders",
+  "inProcessCategories",
+  "machineParameters",
+  "instrumentCategories"
+];
+
+function validateTemplateData(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return "Invalid template data.";
+  }
+
+  if (data.name !== undefined &&
+      (typeof data.name !== "string" || !data.name.trim())) {
+    return "Template name cannot be empty.";
+  }
+
+  if (data.templateCode !== undefined &&
+      (typeof data.templateCode !== "string" || !data.templateCode.trim())) {
+    return "Template code cannot be empty.";
+  }
+
+  const arrayFields = [
+    "parameters",
+    "categories",
+    "inProcessHeaders",
+    "inProcessCategories",
+    "machineParameters",
+    "instrumentCategories"
+  ];
+
+  for (const field of arrayFields) {
+    if (data[field] !== undefined && !Array.isArray(data[field])) {
+      return `${field} must be a list.`;
+    }
+  }
+
+  if (data.partDetails !== undefined &&
+      (!data.partDetails ||
+       typeof data.partDetails !== "object" ||
+       Array.isArray(data.partDetails))) {
+    return "Part details must be an object.";
+  }
+
+  return null;
+}
+
+function getTemplatePayload(body) {
+  const payload = {};
+
+  for (const field of TEMPLATE_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(body, field)) {
+      payload[field] = body[field];
+    }
+  }
+
+  if (payload.name !== undefined) {
+    payload.name = payload.name.trim();
+  }
+
+  if (payload.description !== undefined) {
+    payload.description = payload.description.trim();
+  }
+
+  if (payload.templateCode !== undefined) {
+    payload.templateCode = payload.templateCode.trim().toUpperCase();
+  }
+
+  return payload;
+}
+
+function getPublishableParameterCount(template) {
+  const legacyCount = template.parameters?.length || 0;
+
+  const categoryCount = (template.categories || [])
+    .reduce((total, category) => total + (category.parameters?.length || 0), 0);
+
+  const inProcessCount = (template.inProcessCategories || [])
+    .reduce((total, category) => total + (category.parameters?.length || 0), 0);
+
+  const machineCount = template.machineParameters?.length || 0;
+
+  const instrumentCount = (template.instrumentCategories || [])
+    .reduce((total, category) => total + (category.parameters?.length || 0), 0);
+
+  return legacyCount + categoryCount + inProcessCount + machineCount + instrumentCount;
+}
+
+// GET all templates
+// Admins see all templates; inspectors see published templates only.
 router.get("/", async (req, res) => {
   try {
-    const filter =
-      req.user.role === "admin" ? {} : { status: "published" };
+    const filter = req.user.role === "admin"
+      ? {}
+      : { status: "published" };
 
     const templates = await Template.find(filter)
       .sort({ updatedAt: -1 })
       .populate("createdBy", "username")
+      .populate("updatedBy", "username")
       .lean();
 
     return res.json({ templates });
   } catch (error) {
     console.error("List templates error:", error.message);
-    return res.status(500).json({ message: "Could not load templates." });
+    return res.status(500).json({
+      message: "Could not load templates."
+    });
   }
 });
 
-// Get one template.
+// GET one template
 router.get("/:id", async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid template ID." });
+      return res.status(400).json({
+        message: "Invalid template ID."
+      });
     }
 
     const template = await Template.findById(req.params.id)
-      .populate("createdBy", "username");
+      .populate("createdBy", "username")
+      .populate("updatedBy", "username");
 
     if (!template) {
-      return res.status(404).json({ message: "Template not found." });
+      return res.status(404).json({
+        message: "Template not found."
+      });
     }
 
     if (req.user.role !== "admin" && template.status !== "published") {
@@ -51,42 +155,33 @@ router.get("/:id", async (req, res) => {
     return res.json({ template });
   } catch (error) {
     console.error("Get template error:", error.message);
-    return res.status(500).json({ message: "Could not load template." });
+    return res.status(500).json({
+      message: "Could not load template."
+    });
   }
 });
 
-// Create a draft template. Admin only.
+// CREATE draft template - Admin only
 router.post("/", requireAdmin, async (req, res) => {
   try {
-    const {
-      name,
-      description = "",
-      templateCode,
-      parameters = []
-    } = req.body;
+    const validationError = validateTemplateData(req.body);
 
-    if (
-      typeof name !== "string" ||
-      !name.trim() ||
-      typeof templateCode !== "string" ||
-      !templateCode.trim()
-    ) {
+    if (validationError) {
+      return res.status(400).json({
+        message: validationError
+      });
+    }
+
+    const payload = getTemplatePayload(req.body);
+
+    if (!payload.name || !payload.templateCode) {
       return res.status(400).json({
         message: "Template name and template code are required."
       });
     }
 
-    if (!Array.isArray(parameters)) {
-      return res.status(400).json({
-        message: "Parameters must be a list."
-      });
-    }
-
     const template = await Template.create({
-      name: name.trim(),
-      description,
-      templateCode: templateCode.trim().toUpperCase(),
-      parameters,
+      ...payload,
       status: "draft",
       createdBy: req.user._id,
       updatedBy: req.user._id
@@ -105,26 +200,40 @@ router.post("/", requireAdmin, async (req, res) => {
 
     if (error.name === "ValidationError" || error.name === "CastError") {
       return res.status(400).json({
-        message: error.message || "Invalid template data."
+        message: error.message
       });
     }
 
     console.error("Create template error:", error.message);
-    return res.status(500).json({ message: "Could not create template." });
+    return res.status(500).json({
+      message: "Could not create template."
+    });
   }
 });
 
-// Update a draft template. Published templates cannot be edited directly.
+// UPDATE draft template - Admin only
 router.put("/:id", requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid template ID." });
+      return res.status(400).json({
+        message: "Invalid template ID."
+      });
+    }
+
+    const validationError = validateTemplateData(req.body);
+
+    if (validationError) {
+      return res.status(400).json({
+        message: validationError
+      });
     }
 
     const template = await Template.findById(req.params.id);
 
     if (!template) {
-      return res.status(404).json({ message: "Template not found." });
+      return res.status(404).json({
+        message: "Template not found."
+      });
     }
 
     if (template.status !== "draft") {
@@ -133,15 +242,14 @@ router.put("/:id", requireAdmin, async (req, res) => {
       });
     }
 
-    const allowedFields = ["name", "description", "templateCode", "parameters"];
+    const payload = getTemplatePayload(req.body);
 
-    for (const field of allowedFields) {
-      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
-        template.set(field, req.body[field]);
-      }
+    for (const [field, value] of Object.entries(payload)) {
+      template.set(field, value);
     }
 
     template.updatedBy = req.user._id;
+
     await template.save();
 
     return res.json({
@@ -156,25 +264,33 @@ router.put("/:id", requireAdmin, async (req, res) => {
     }
 
     if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: error.message });
+      return res.status(400).json({
+        message: error.message
+      });
     }
 
     console.error("Update template error:", error.message);
-    return res.status(500).json({ message: "Could not update template." });
+    return res.status(500).json({
+      message: "Could not update template."
+    });
   }
 });
 
-// Publish a draft template. Admin only.
+// PUBLISH template - Admin only
 router.patch("/:id/publish", requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid template ID." });
+      return res.status(400).json({
+        message: "Invalid template ID."
+      });
     }
 
     const template = await Template.findById(req.params.id);
 
     if (!template) {
-      return res.status(404).json({ message: "Template not found." });
+      return res.status(404).json({
+        message: "Template not found."
+      });
     }
 
     if (template.status !== "draft") {
@@ -183,9 +299,9 @@ router.patch("/:id/publish", requireAdmin, async (req, res) => {
       });
     }
 
-    if (template.parameters.length === 0) {
+    if (getPublishableParameterCount(template) === 0) {
       return res.status(400).json({
-        message: "Add at least one parameter before publishing."
+        message: "Add at least one inspection parameter before publishing."
       });
     }
 
@@ -201,63 +317,90 @@ router.patch("/:id/publish", requireAdmin, async (req, res) => {
     });
   } catch (error) {
     if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: error.message });
+      return res.status(400).json({
+        message: error.message
+      });
     }
 
     console.error("Publish template error:", error.message);
-    return res.status(500).json({ message: "Could not publish template." });
+    return res.status(500).json({
+      message: "Could not publish template."
+    });
   }
 });
 
-// Duplicate a template into a new draft with a new unique code.
+// DUPLICATE template into a new draft - Admin only
 router.post("/:id/duplicate", requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid template ID." });
+      return res.status(400).json({
+        message: "Invalid template ID."
+      });
     }
 
     const source = await Template.findById(req.params.id).lean();
 
     if (!source) {
-      return res.status(404).json({ message: "Template not found." });
+      return res.status(404).json({
+        message: "Template not found."
+      });
     }
 
     const suffix = `-COPY-${Date.now().toString(36).toUpperCase()}`;
     const baseCode = source.templateCode.slice(0, 50 - suffix.length);
-    const parameters = source.parameters.map(({ _id, ...parameter }) => parameter);
 
-    const duplicate = await Template.create({
+    const duplicateData = {
       name: `${source.name} (Copy)`.slice(0, 150),
       description: source.description,
       templateCode: `${baseCode}${suffix}`,
-      parameters,
+      partDetails: source.partDetails,
+      parameters: source.parameters || [],
+      categories: source.categories || [],
+      inProcessHeaders: source.inProcessHeaders || [],
+      inProcessCategories: source.inProcessCategories || [],
+      machineParameters: source.machineParameters || [],
+      instrumentCategories: source.instrumentCategories || [],
       status: "draft",
       version: 1,
       createdBy: req.user._id,
       updatedBy: req.user._id
-    });
+    };
+
+    const duplicate = await Template.create(duplicateData);
 
     return res.status(201).json({
       message: "Template duplicated as a draft.",
       template: duplicate
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Could not generate a unique template code. Try again."
+      });
+    }
+
     console.error("Duplicate template error:", error.message);
-    return res.status(500).json({ message: "Could not duplicate template." });
+    return res.status(500).json({
+      message: "Could not duplicate template."
+    });
   }
 });
 
-// Delete a draft template. Published templates are retained for history.
+// DELETE draft template - Admin only
 router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid template ID." });
+      return res.status(400).json({
+        message: "Invalid template ID."
+      });
     }
 
     const template = await Template.findById(req.params.id);
 
     if (!template) {
-      return res.status(404).json({ message: "Template not found." });
+      return res.status(404).json({
+        message: "Template not found."
+      });
     }
 
     if (template.status !== "draft") {
@@ -268,12 +411,15 @@ router.delete("/:id", requireAdmin, async (req, res) => {
 
     await template.deleteOne();
 
-    return res.json({ message: "Draft template deleted successfully." });
+    return res.json({
+      message: "Draft template deleted successfully."
+    });
   } catch (error) {
     console.error("Delete template error:", error.message);
-    return res.status(500).json({ message: "Could not delete template." });
+    return res.status(500).json({
+      message: "Could not delete template."
+    });
   }
 });
 
 module.exports = router;
-
